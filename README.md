@@ -10,39 +10,6 @@
 *   **Управление профилем пользователя:** Пользователи могут просматривать и обновлять информацию своего профиля, в частности свой адрес.
 *   **Обновление токенов:** Позволяет пользователям обновлять свои токены аутентификации без повторного входа в систему.
 
-## API Эндпоинты
-
-### Аутентификация
-
-*   `POST /login`
-    *   Обрабатывает аутентификацию пользователя с помощью OTP или пароля. Создает нового пользователя, если не найден, и отправляет OTP. Возвращает токены доступа и обновления.
-
-### Заказы
-
-*   `POST /orders`
-    *   Создает новый заказ для аутентифицированного пользователя.
-*   `GET /orders/:id`
-    *   Получает все заказы для конкретного пользователя, включая подробную информацию о блюдах.
-
-### Профиль пользователя
-
-*   `GET /profile/:id`
-    *   Получает информацию профиля для конкретного пользователя.
-*   `PUT /profile`
-    *   Обновляет адрес для аутентифицированного пользователя.
-
-### Обновление токенов
-
-*   `POST /refresh`
-    *   Обновляет токены доступа, используя предоставленный токен обновления.
-
-### Рестораны
-
-*   `GET /restaurants`
-    *   Получает список всех ресторанов.
-*   `GET /restaurants/:id`
-    *   Получает конкретный ресторан по ID, включая его блюда.
-
 ## Структура проекта
 
 Проект имеет модульную структуру:
@@ -90,3 +57,378 @@
     node app.js
     ```
 
+## API Эндпоинты
+
+### Аутентификация
+
+*   `POST /login`
+    *   Обрабатывает аутентификацию пользователя с помощью OTP или пароля. Создает нового пользователя, если не найден, и отправляет OTP. Возвращает токены доступа и обновления.
+
+    **Request Body:**
+
+    The request body can have three different structures based on the authentication method:
+
+    1.  **Login with OTP:**
+        ```json
+        {
+          "name": "user@example.com",
+          "otp_code": "123456"
+        }
+        ```
+    2.  **Login with Password:**
+        ```json
+        {
+          "name": "username",
+          "password": "userpassword"
+        }
+        ```
+    3.  **Request OTP (for new user or existing user without password login):**
+        ```json
+        {
+          "name": "user@example.com"
+        }
+        ```
+
+    **Response Body:**
+
+    The response body also varies:
+
+    1.  **Successful OTP Request:**
+        ```json
+        {
+          "message": "OTP sended"
+        }
+        ```
+    2.  **Successful Authorization (with OTP or Password):**
+        ```json
+        {
+          "message": "Authorization successful",
+          "tokens": {
+            "accessToken": "your_access_token",
+            "refreshToken": "your_refresh_token"
+          }
+        }
+        ```
+    3.  **Invalid OTP or Email:**
+        ```json
+        {
+          "error": "Invalid OTP or email"
+        }
+        ```
+    4.  **Invalid Login or Password:**
+        ```json
+        {
+          "error": "Invalid login or password"
+        }
+        ```
+
+### Заказы
+
+*   `POST /orders`
+    *   Создает новый заказ для аутентифицированного пользователя.
+
+    **Request Body:**
+
+    ```json
+    {
+      "order_items": [
+        {
+          "food_id": 1,
+          "quantity": 2
+        },
+        {
+          "food_id": 3,
+          "quantity": 1
+        }
+      ]
+    }
+    ```
+
+    **Response Body:**
+
+    *   **Success (201 Created):**
+        ```json
+        {
+          "message": "Order created"
+        }
+        ```
+    *   **Unauthorized (401 Unauthorized):**
+        ```json
+        {
+          "error": "Unauthorized request"
+        }
+        ```
+    *   **User Not Found (404 Not Found):**
+        ```json
+        {
+          "error": "User not found"
+        }
+        ```
+    *   **Server Error (500 Internal Server Error):**
+        ```json
+        {
+          "error": "Server error"
+        }
+        ```
+*   `GET /orders/:id`
+    *   Получает все заказы для конкретного пользователя, включая подробную информацию о блюдах.
+
+    **Request Body:** (None)
+
+    **Response Body:**
+
+    *   **Success (200 OK):**
+        ```json
+        {
+          "orders": [
+            {
+              "order": {
+                "id": 1,
+                "user_id": 1,
+                "restaurant_id": 101,
+                "total_price": 25.50,
+                "status": "создан",
+                "createdAt": "2023-10-27T10:00:00.000Z",
+                "updatedAt": "2023-10-27T10:00:00.000Z",
+                "items": [
+                  {
+                    "id": 1,
+                    "order_id": 1,
+                    "food_id": 1,
+                    "quantity": 2,
+                    "createdAt": "2023-10-27T10:00:00.000Z",
+                    "updatedAt": "2023-10-27T10:00:00.000Z",
+                    "food_name": "Pizza",
+                    "food_price": 10.00
+                  },
+                  {
+                    "id": 2,
+                    "order_id": 1,
+                    "food_id": 3,
+                    "quantity": 1,
+                    "createdAt": "2023-10-27T10:00:00.000Z",
+                    "updatedAt": "2023-10-27T10:00:00.000Z",
+                    "food_name": "Coke",
+                    "food_price": 5.50
+                  }
+                ]
+              }
+            }
+          ]
+        }
+        ```
+    *   **Access Denied (403 Forbidden):**
+        ```json
+        {
+          "message": "Access denied"
+        }
+        ```
+    *   **User Not Found (404 Not Found):**
+        ```json
+        {
+          "message": "User not found"
+        }
+        ```
+    *   **Server Error (500 Internal Server Error):**
+        ```json
+        {
+          "message": "Server error"
+        }
+        ```
+
+### Профиль пользователя
+
+*   `GET /profile/:id`
+    *   Получает информацию профиля для конкретного пользователя.
+
+    **Request Body:** (None)
+
+    **Response Body:**
+
+    *   **Success (200 OK):**
+        ```json
+        {
+          "id": 1,
+          "name": "user@example.com",
+          "address": "123 Main St",
+          "createdAt": "2023-10-27T10:00:00.000Z",
+          "updatedAt": "2023-10-27T10:00:00.000Z"
+        }
+        ```
+    *   **Access Denied (403 Forbidden):**
+        ```json
+        {
+          "message": "Access denied"
+        }
+        ```
+    *   **User Not Found (404 Not Found):**
+        ```json
+        {
+          "message": "User not found"
+        }
+        ```
+    *   **Server Error (500 Internal Server Error):**
+        ```json
+        {
+          "message": "Server error"
+        }
+        ```
+*   `PUT /profile`
+    *   Обновляет адрес для аутентифицированного пользователя.
+
+    **Request Body:**
+
+    ```json
+    {
+      "address": "New Address, City, Country"
+    }
+    ```
+
+    **Response Body:**
+
+    *   **Success (200 OK):**
+        ```json
+        {
+          "message": "Адрес обновлён",
+          "user": {
+            "id": 1,
+            "name": "user@example.com",
+            "address": "New Address, City, Country",
+            "createdAt": "2023-10-27T10:00:00.000Z",
+            "updatedAt": "2023-10-27T10:00:00.000Z"
+          }
+        }
+        ```
+    *   **Unauthorized (401 Unauthorized):**
+        ```json
+        {
+          "error": "Unauthorized reques"
+        }
+        ```
+    *   **User Not Found (404 Not Found):**
+        ```json
+        {
+          "error": "User not found"
+        }
+        ```
+    *   **Server Error (500 Internal Server Error):**
+        ```json
+        {
+          "error": "Server error"
+        }
+        ```
+
+### Обновление токенов
+
+*   `POST /refresh`
+    *   Обновляет токены доступа, используя предоставленный токен обновления.
+
+    **Request Body:**
+
+    ```json
+    {
+      "refresh_token": "your_refresh_token_here"
+    }
+    ```
+
+    **Response Body:**
+
+    *   **Success (200 OK):**
+        ```json
+        {
+          "message": "Токены обновлены",
+          "tokens": {
+            "accessToken": "new_access_token",
+            "refreshToken": "new_refresh_token"
+          }
+        }
+        ```
+    *   **Bad Request (400 Bad Request):**
+        ```json
+        {
+          "error": "Нет refresh_token"
+        }
+        ```
+    *   **Forbidden (403 Forbidden):**
+        ```json
+        {
+          "error": "Недействительный refresh токен"
+        }
+        ```
+        or
+        ```json
+        {
+          "error": "Ошибка верификации токена"
+        }
+        ```
+
+### Рестораны
+
+*   `GET /restaurants`
+    *   Получает список всех ресторанов.
+
+    **Request Body:** (None)
+
+    **Response Body:**
+
+    *   **Success (200 OK):**
+        ```json
+        [
+          {
+            "id": 1,
+            "name": "Restaurant A",
+            "address": "123 Food St",
+            "createdAt": "2023-10-27T10:00:00.000Z",
+            "updatedAt": "2023-10-27T10:00:00.000Z"
+          },
+          {
+            "id": 2,
+            "name": "Restaurant B",
+            "address": "456 Eat Blvd",
+            "createdAt": "2023-10-27T10:00:00.000Z",
+            "updatedAt": "2023-10-27T10:00:00.000Z"
+          }
+        ]
+        ```
+*   `GET /restaurants/:id`
+    *   Получает конкретный ресторан по ID, включая его блюда.
+
+    **Request Body:** (None)
+
+    **Response Body:**
+
+    *   **Success (200 OK):**
+        ```json
+        [
+          {
+            "id": 1,
+            "name": "Pizza",
+            "description": "Delicious pepperoni pizza",
+            "price": 12.99,
+            "restaurant_id": 1,
+            "createdAt": "2023-10-27T10:00:00.000Z",
+            "updatedAt": "2023-10-27T10:00:00.000Z"
+          },
+          {
+            "id": 2,
+            "name": "Burger",
+            "description": "Classic beef burger",
+            "price": 8.50,
+            "restaurant_id": 1,
+            "createdAt": "2023-10-27T10:00:00.000Z",
+            "updatedAt": "2023-10-27T10:00:00.000Z"
+          }
+        ]
+        ```
+    *   **Restaurant Not Found (404 Not Found):**
+        ```json
+        {
+          "error": "Restaurant not found"
+        }
+        ```
+    *   **Server Error (500 Internal Server Error):**
+        ```json
+        {
+          "error": "Error message"
+        }
+        ```
